@@ -1,0 +1,110 @@
+//
+//  OnboardingViewController.swift
+//  Tracker
+//
+//
+
+import UIKit
+
+final class OnboardingViewController: UIPageViewController {
+    
+    lazy var pages: [UIViewController] = {
+        
+        let blue = OnboardingBlueViewController()
+        blue.onFinishTapped = { [weak self] in
+            self?.switchToTabBarController()
+        }
+
+        let red = OnboardingRedViewController()
+        red.onFinishTapped = { [weak self] in
+            self?.switchToTabBarController()
+        }
+
+        return [blue, red]
+    }()
+    
+    lazy var pageControl: UIPageControl = {
+        let pageControl = UIPageControl()
+        pageControl.numberOfPages = pages.count
+        pageControl.currentPage = 0
+
+        pageControl.currentPageIndicatorTintColor = .blackDay
+        pageControl.pageIndicatorTintColor = .blackDay.withAlphaComponent(0.3)
+
+        pageControl.translatesAutoresizingMaskIntoConstraints = false
+        return pageControl
+    }()
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        dataSource = self
+        delegate = self
+        
+        if let first = pages.first {
+            setViewControllers([first], direction: .forward, animated: true, completion: nil)
+        }
+        
+        view.addSubview(pageControl)
+
+        NSLayoutConstraint.activate([
+            pageControl.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -134),
+            pageControl.centerXAnchor.constraint(equalTo: view.centerXAnchor)
+        ])
+    }
+    
+    private func switchToTabBarController() {
+        guard let window = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .flatMap({ $0.windows })
+            .first(where: { $0.isKeyWindow }) else {
+                assertionFailure("Invalid window configuration")
+                return
+        }
+
+        let tabBarController = TabBarController()
+        window.rootViewController = tabBarController
+    }
+}
+
+extension OnboardingViewController: UIPageViewControllerDataSource {
+    
+    func pageViewController(_ pageViewController: UIPageViewController, viewControllerBefore viewController: UIViewController) -> UIViewController? {
+        guard let viewControllerIndex = pages.firstIndex(of: viewController) else {
+            return nil
+        }
+
+        let previousIndex = viewControllerIndex - 1
+
+        guard previousIndex >= 0 else {
+            return nil
+        }
+
+        return pages[previousIndex]
+    }
+
+    func pageViewController(_ pageViewController: UIPageViewController, viewControllerAfter viewController: UIViewController) -> UIViewController? {
+        guard let viewControllerIndex = pages.firstIndex(of: viewController) else {
+            return nil
+        }
+
+        let nextIndex = viewControllerIndex + 1
+
+        guard nextIndex < pages.count else {
+            return nil
+        }
+
+        return pages[nextIndex]
+    }
+}
+
+extension OnboardingViewController: UIPageViewControllerDelegate {
+    
+    func pageViewController(_ pageViewController: UIPageViewController, didFinishAnimating finished: Bool, previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
+
+        if let currentViewController = pageViewController.viewControllers?.first,
+           let currentIndex = pages.firstIndex(of: currentViewController) {
+            pageControl.currentPage = currentIndex
+        }
+    }
+}

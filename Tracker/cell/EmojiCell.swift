@@ -14,11 +14,7 @@ final class EmojiCell: UICollectionViewCell {
     // При выборе ячейки закрашиваем её подложку светло-серым цветом
     override var isSelected: Bool {
         didSet {
-            if isSelected {
-                contentView.backgroundColor = .lightGray1
-            } else {
-                contentView.backgroundColor = .clear
-            }
+            contentView.backgroundColor = isSelected ? .lightGray1 : .clear
         }
     }
 
