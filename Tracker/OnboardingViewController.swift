@@ -35,6 +35,14 @@ final class OnboardingViewController: UIPageViewController {
         return pageControl
     }()
     
+    override init(transitionStyle style: UIPageViewController.TransitionStyle, navigationOrientation: UIPageViewController.NavigationOrientation, options: [UIPageViewController.OptionsKey : Any]? = nil) {
+        super.init(transitionStyle: .scroll, navigationOrientation: .horizontal, options: nil)
+    }
+    
+    required init?(coder: NSCoder) {
+        return nil
+    }
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         
@@ -54,6 +62,7 @@ final class OnboardingViewController: UIPageViewController {
     }
     
     private func switchToTabBarController() {
+        UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
         guard let window = UIApplication.shared.connectedScenes
             .compactMap({ $0 as? UIWindowScene })
             .flatMap({ $0.windows })

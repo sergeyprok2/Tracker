@@ -15,7 +15,12 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
     // MARK: - Private Properties
 
     // Категория по умолчанию
-    private let defaultCategoryTitle = "Домашний уют"
+    private var selectedCategoryTitle: String? = nil {
+        didSet {
+            updateCreateButtonState()
+            updateCategoryButtonTitle()
+        }
+    }
 
     // Выбранный эмодзи (при изменении проверяет, можно ли включить кнопку «Создать»)
     private var selectedEmoji: String? {
@@ -73,7 +78,7 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         // показываем подзаголовок с категорией по умолчанию
         var config = UIButton.Configuration.plain()
         config.title = "Категория"
-        config.subtitle = defaultCategoryTitle
+        config.subtitle = selectedCategoryTitle
         config.titlePadding = 2
         config.baseForegroundColor = .black
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 40)
@@ -256,7 +261,7 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
     // Проверяет, заполнены ли имя, эмодзи и цвет, и включает/выключает кнопку «Создать»
     private func updateCreateButtonState() {
         let name = (textField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let isValid = !name.isEmpty && selectedEmoji != nil && selectedColor != nil
+        let isValid = !name.isEmpty && selectedEmoji != nil && selectedColor != nil && selectedCategoryTitle != nil
         createButton.isEnabled = isValid
         createButton.backgroundColor = isValid ? (UIColor(named: "Black [day]") ?? .black) : .gray
     }
@@ -277,7 +282,13 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
     }
 
     @objc private func didTapCategoryButton() {
-        print("Нажата Категория")
+        let categoryVC = CategorySelectionViewController(selectedCategoryTitle: selectedCategoryTitle)
+        categoryVC.onCategorySelected = { [weak self] title in
+            self?.selectedCategoryTitle = title
+        }
+        let navController = UINavigationController(rootViewController: categoryVC)
+        navController.modalPresentationStyle = .pageSheet
+        present(navController, animated: true)
     }
 
     @objc private func didTapCancelButton() {
@@ -288,7 +299,7 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
     @objc private func didTapCreateButton() {
         // создаём нерегулярное событие и передаём через делегат
         guard let name = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
-        guard let selectedEmoji, let selectedColor else { return }
+        guard let selectedEmoji, let selectedColor, let selectedCategoryTitle else { return }
 
         let newEvent = Tracker(
             id: UUID(),
@@ -298,8 +309,15 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
             schedule: []
         )
 
-        delegate?.didCreateTracker(newEvent, categoryTitle: defaultCategoryTitle)
+        delegate?.didCreateTracker(newEvent, categoryTitle: selectedCategoryTitle)
         view.window?.rootViewController?.dismiss(animated: true)
+    }
+    
+    private func updateCategoryButtonTitle() {
+        var config = categoryButton.configuration
+        config?.subtitle = selectedCategoryTitle
+        categoryButton.configuration = config
+
     }
 }
 

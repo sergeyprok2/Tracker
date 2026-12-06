@@ -43,4 +43,15 @@ final class TrackerCategoryStore: NSObject {
             return newCategory
         }
     }
+    
+    func  fetchCategoryTitles() throws -> [String] {
+        let request = TrackerCategoryCoreData.fetchRequest()
+        let categories = try context.fetch(request)
+        return categories.compactMap { $0.title }
+    }
+    
+    func createCategory(title: String) throws {
+        _ = try fetchOrCreateCategory(title: title)
+    }
+
 }
