@@ -17,7 +17,7 @@ final class CategorySelectionViewModel {
     
     private(set) var categoryTitles: [String] = []
     
-    private(set) var selectedCategoryTitle: String?
+    private var selectedCategoryTitle: String?
     
     var numberOfCategories: Int {
         return categoryTitles.count
@@ -39,6 +39,15 @@ final class CategorySelectionViewModel {
             return nil
         }
     }
+    
+    // подготовка готовых данных для строки таблицы по индексу.
+    func row(at index: Int) -> (title: String, isSelected: Bool, showsSeparator: Bool)? {
+        guard let title = categoryTitle(at: index) else { return nil }
+        let isSelected = selectedCategoryTitle == title
+        let showsSeparator = index < categoryTitles.count - 1
+        return (title: title, isSelected: isSelected, showsSeparator: showsSeparator)
+    }
+
     
     func selectCategory(at: Int) {
         guard let title = categoryTitle(at: at) else {return}

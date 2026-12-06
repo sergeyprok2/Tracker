@@ -95,11 +95,11 @@ final class CategorySelectionViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-//        view.backgroundColor = .white
+        view.backgroundColor = .whiteDay
 
         // Установка нативного заголовка в Navigation Bar
         title = "Категория"
-//        navigationController?.navigationBar.prefersLargeTitles = false
+        navigationController?.navigationBar.prefersLargeTitles = false
         
 
         setupSubviews()
@@ -191,9 +191,9 @@ final class CategorySelectionViewController: UIViewController {
     
     private func bindViewModel() {
         viewModel.onCategoriesChanged = { [weak self] in
-            guard let self else { return } // Добавлено: дальше используем контроллер напрямую.
+            guard let self else { return } // дальше используем контроллер напрямую.
 
-            self.containerHeightConstraint.constant = CGFloat(self.viewModel.numberOfCategories) * self.categoryRowHeight // pojвысота по числу строк.
+            self.containerHeightConstraint.constant = CGFloat(self.viewModel.numberOfCategories) * self.categoryRowHeight // высота по числу строк.
             self.emptyStateView.isHidden = self.viewModel.numberOfCategories > 0 //показываем только при нуле категорий.
 
             self.tableView.reloadData() // обновляем таблицу после пересчёта высоты.
@@ -215,16 +215,14 @@ extension CategorySelectionViewController: UITableViewDataSource {
     
     // Конфигурация ячейки для каждой категории
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        guard let title = viewModel.categoryTitle(at: indexPath.row) else {
+        guard let row = viewModel.row(at: indexPath.row) else {
             return UITableViewCell()
         }
         guard let cell = tableView.dequeueReusableCell(withIdentifier: CategoryCell.identifier, for: indexPath) as? CategoryCell else {
             return UITableViewCell()
         }
 
-        let isSelected = viewModel.selectedCategoryTitle == title
-        let showsSeparator = indexPath.row < viewModel.numberOfCategories - 1 // у последней строки линии нет.
-        cell.configure(with: title, isSelected: isSelected, showsSeparator: showsSeparator) // Изменено.
+        cell.configure(with: row.title, isSelected: row.isSelected, showsSeparator: row.showsSeparator) 
 
         return cell
     }

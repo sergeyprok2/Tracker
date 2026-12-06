@@ -1,35 +1,43 @@
 //
-//  CreateEventViewController.swift
+//  CreateTrackerViewController.swift
 //  Tracker
 //
 
 import UIKit
 
-/// Экран создания нерегулярного события (трекера без привязки к дням недели): ввод имени, выбор категории, эмодзи и цвета
-final class CreateEventViewController: UIViewController, EmojiCollectionViewDelegate, ColorCollectionViewDelegate {
+/// Экран создания регулярной привычки: ввод названия, выбор категории, расписания по дням недели, эмодзи и цвета
+final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDelegate, ColorCollectionViewDelegate {
     // MARK: - Properties
 
-    // Делегат для передачи созданного нерегулярного события на главный экран
+    // Делегат для передачи созданного трекера и названия категории на главный экран
     weak var delegate: TrackerCreationDelegate?
 
     // MARK: - Private Properties
 
-    // Категория по умолчанию
+    // название выбранной категории
     private var selectedCategoryTitle: String? = nil {
         didSet {
-            updateCreateButtonState()
             updateCategoryButtonTitle()
+            updateCreateButtonState()
         }
     }
 
-    // Выбранный эмодзи (при изменении проверяет, можно ли включить кнопку «Создать»)
+    // Массив выбранных дней недели для расписания
+    private var selectedSchedule: [WeekDay] = [] {
+        didSet {
+            updateScheduleButtonTitle()
+            updateCreateButtonState()
+        }
+    }
+
+    // Выбранный эмодзи привычки
     private var selectedEmoji: String? {
         didSet {
             updateCreateButtonState()
         }
     }
 
-    // Выбранный цвет (при изменении проверяет, можно ли включить кнопку «Создать»)
+    // Выбранный цвет привычки
     private var selectedColor: UIColor? {
         didSet {
             updateCreateButtonState()
@@ -38,54 +46,66 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
 
     // MARK: - UI Components
 
-    // Поле ввода названия нерегулярного события
-    private lazy var textField: UITextField = { // lazy var для подключения delegate и target
+    // Текстовое поле для ввода названия трекера с отступами внутри
+    private lazy var textField: UITextField = {
         let textField = UITextField()
         textField.placeholder = "Введите название трекера"
         textField.font = .systemFont(ofSize: 17)
         textField.backgroundColor = UIColor(resource: .backgroundDay)
         textField.layer.cornerRadius = 16
         textField.clipsToBounds = true
-        textField.clearButtonMode = .whileEditing // крестик очистки
-        textField.returnKeyType = .done // кнопка Done
-        textField.delegate = self // делегат текстового поля
+        textField.clearButtonMode = .whileEditing // крестик очистки текста справа, как в макете
+        textField.returnKeyType = .done // кнопка Done на клавиатуре
+        textField.delegate = self // делегат для скрытия клавиатуры и лимита 38 символов
 
+        // Создаем отступы слева и справа для текста внутри инпута, чтобы он не прилипал к краям
         let paddingView = UIView(frame: CGRect(x: 0, y: 0, width: 16, height: textField.frame.height))
         textField.leftView = paddingView
         textField.leftViewMode = .always
 
-        // отслеживаем ввод текста для активации кнопки «Создать»
+        // отслеживаем ввод текста, чтобы включать/выключать кнопку «Создать»
         textField.addTarget(self, action: #selector(textFieldDidChange), for: .editingChanged)
         textField.translatesAutoresizingMaskIntoConstraints = false
         return textField
     }()
 
-    // Серая скруглённая подложка под кнопку «Категория»
+    // Единый светлый контейнер-подложка для опций «Категория» и «Расписание»
     private let optionsContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = UIColor(resource: .backgroundDay)
+        view.backgroundColor = .backgroundDay
         view.layer.cornerRadius = 16
         view.clipsToBounds = true
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
     }()
 
-    // Кнопка перехода к выбору категории
+    // Кнопка выбора категории со стрелочкой справа и современными отступами
     private lazy var categoryButton: UIButton = {
         let button = UIButton(type: .system)
         button.contentHorizontalAlignment = .left
 
-        // показываем подзаголовок с категорией по умолчанию
+        // настраиваем заголовок и серый подзаголовок с категорией по умолчанию через Configuration
         var config = UIButton.Configuration.plain()
         config.title = "Категория"
         config.subtitle = selectedCategoryTitle
         config.titlePadding = 2
-        config.baseForegroundColor = .black
+        config.baseForegroundColor = .blackDay // Изменено: цвет Black [day] из макета вместо системного .black.
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in // фиксируем шрифт 17 Regular для заголовка.
+            var outgoing = incoming
+            outgoing.font = .systemFont(ofSize: 17, weight: .regular)
+            return outgoing
+        }
+        config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in // задаём подзаголовку шрифт 17 Regular и серый цвет Gray1 из макета.
+            var outgoing = incoming
+            outgoing.font = .systemFont(ofSize: 17, weight: .regular)
+            outgoing.foregroundColor = .gray1
+            return outgoing
+        }
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 40)
         button.configuration = config
 
         let chevron = UIImageView(image: ImageName.chevronRight)
-        chevron.tintColor = .gray
+        chevron.tintColor = .gray1
         chevron.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(chevron)
 
@@ -99,7 +119,56 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         return button
     }()
 
-    // Горизонтальный стек для кнопок «Отменить» и «Создать»
+
+    // Тонкая разделительная линия между пунктами «Категория» и «Расписание»
+    private let separatorView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .lightGray
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    // Кнопка выбора расписания со стрелочкой справа
+    private lazy var scheduleButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.contentHorizontalAlignment = .left
+
+        // используем Configuration, чтобы легко добавлять подпись с выбранными днями недели
+        var config = UIButton.Configuration.plain()
+        config.title = "Расписание"
+        config.titlePadding = 2
+        config.baseForegroundColor = .blackDay // Изменено: цвет Black [day] из макета.
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in // фиксируем шрифт 17 Regular для заголовка.
+            var outgoing = incoming
+            outgoing.font = .systemFont(ofSize: 17, weight: .regular)
+            return outgoing
+        }
+        config.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in // задаём подзаголовку дней недели шрифт 17 Regular и серый цвет Gray1 из макета.
+            var outgoing = incoming
+            outgoing.font = .systemFont(ofSize: 17, weight: .regular)
+            outgoing.foregroundColor = .gray1
+            return outgoing
+        }
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 40)
+        button.configuration = config
+
+        let chevron = UIImageView(image: ImageName.chevronRight)
+        chevron.tintColor = .gray1
+        chevron.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(chevron)
+
+        NSLayoutConstraint.activate([
+            chevron.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -16),
+            chevron.centerYAnchor.constraint(equalTo: button.centerYAnchor)
+        ])
+
+        button.addTarget(self, action: #selector(didTapScheduleButton), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }()
+
+
+    // Горизонтальный стек-контейнер для нижних кнопок управления
     private let buttonsStackView: UIStackView = {
         let stackView = UIStackView()
         stackView.axis = .horizontal
@@ -109,7 +178,7 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         return stackView
     }()
 
-    // Кнопка «Отменить»
+    // Кнопка «Отменить» с красной рамкой и текстом
     private lazy var cancelButton: UIButton = {
         let button = UIButton(type: .system)
         button.setTitle("Отменить", for: .normal)
@@ -122,7 +191,7 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         return button
     }()
 
-    // Кнопка «Создать»
+    // Кнопка «Создать» (по умолчанию серая, неактивная)
     private lazy var createButton: UIButton = {
         let button = UIButton(type: .system)
         button.setTitle("Создать", for: .normal)
@@ -130,19 +199,19 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         button.backgroundColor = .gray
         button.layer.cornerRadius = 16
-        button.isEnabled = false // по умолчанию неактивна
+        button.isEnabled = false // по умолчанию выключена, пока не заполнены поля
         button.addTarget(self, action: #selector(didTapCreateButton), for: .touchUpInside)
         return button
     }()
 
-    // Прокручиваемый контейнер для всего содержимого экрана
+    // Прокручиваемый контейнер экрана
     private lazy var scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         return scrollView
     }()
 
-    // Внутренняя вью-обёртка внутри scrollView, на которую кладутся все элементы
+    // Внутренний контейнер для всех элементов внутри scrollView
     private lazy var contentView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
@@ -171,7 +240,7 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         super.viewDidLoad()
         view.backgroundColor = .white
 
-        title = "Новое нерегулярное событие"
+        title = "Новая привычка"
         navigationController?.navigationBar.prefersLargeTitles = false
 
         setupSubviews()
@@ -181,19 +250,19 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
 
     // MARK: - Public Methods
 
-    // Сохраняет выбранный пользователем эмодзи
+    // Сохраняет выбранный эмодзи
     func didSelectEmoji(_ emoji: String) {
         selectedEmoji = emoji
     }
 
-    // Сохраняет выбранный пользователем цвет
+    // Сохраняет выбранный цвет
     func didSelectColor(_ color: UIColor) {
         selectedColor = color
     }
 
     // MARK: - Private Methods
 
-    // Добавление подпредставлений на экран
+    // Добавление подпредставлений
     private func setupSubviews() {
         view.addSubview(scrollView)
         scrollView.addSubview(contentView)
@@ -202,6 +271,8 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
 
         contentView.addSubview(optionsContainerView)
         optionsContainerView.addSubview(categoryButton)
+        optionsContainerView.addSubview(separatorView)
+        optionsContainerView.addSubview(scheduleButton)
 
         contentView.addSubview(emojiCollectionView)
         contentView.addSubview(colorCollectionView)
@@ -233,12 +304,22 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
             optionsContainerView.topAnchor.constraint(equalTo: textField.bottomAnchor, constant: 24),
             optionsContainerView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
             optionsContainerView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            optionsContainerView.heightAnchor.constraint(equalToConstant: 75),
+            optionsContainerView.heightAnchor.constraint(equalToConstant: 150),
 
             categoryButton.topAnchor.constraint(equalTo: optionsContainerView.topAnchor),
             categoryButton.leadingAnchor.constraint(equalTo: optionsContainerView.leadingAnchor),
             categoryButton.trailingAnchor.constraint(equalTo: optionsContainerView.trailingAnchor),
             categoryButton.heightAnchor.constraint(equalToConstant: 75),
+
+            separatorView.topAnchor.constraint(equalTo: categoryButton.bottomAnchor),
+            separatorView.leadingAnchor.constraint(equalTo: optionsContainerView.leadingAnchor, constant: 16),
+            separatorView.trailingAnchor.constraint(equalTo: optionsContainerView.trailingAnchor, constant: -16),
+            separatorView.heightAnchor.constraint(equalToConstant: 0.5),
+
+            scheduleButton.topAnchor.constraint(equalTo: separatorView.bottomAnchor),
+            scheduleButton.leadingAnchor.constraint(equalTo: optionsContainerView.leadingAnchor),
+            scheduleButton.trailingAnchor.constraint(equalTo: optionsContainerView.trailingAnchor),
+            scheduleButton.heightAnchor.constraint(equalToConstant: 75),
 
             emojiCollectionView.topAnchor.constraint(equalTo: optionsContainerView.bottomAnchor, constant: 32),
             emojiCollectionView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
@@ -258,15 +339,29 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         ])
     }
 
-    // Проверяет, заполнены ли имя, эмодзи и цвет, и включает/выключает кнопку «Создать»
+    // Проверяем, введено ли название и выбраны ли расписание, эмодзи и цвет
     private func updateCreateButtonState() {
         let name = (textField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let isValid = !name.isEmpty && selectedEmoji != nil && selectedColor != nil && selectedCategoryTitle != nil
+        let isValid = !name.isEmpty && !selectedSchedule.isEmpty && selectedEmoji != nil && selectedColor != nil && selectedCategoryTitle != nil
         createButton.isEnabled = isValid
         createButton.backgroundColor = isValid ? (UIColor(named: "Black [day]") ?? .black) : .gray
     }
 
-    // Добавляет жест нажатия по экрану для сворачивания клавиатуры
+    // Обновляем подпись под кнопкой «Расписание» (например, «Пн, Ср, Пт» или «Каждый день»)
+    private func updateScheduleButtonTitle() {
+        var config = scheduleButton.configuration
+        if selectedSchedule.count == WeekDay.allCases.count {
+            config?.subtitle = "Каждый день"
+        } else if selectedSchedule.isEmpty {
+            config?.subtitle = nil
+        } else {
+            let shortNames: [WeekDay: String] = [.monday: "Пн", .tuesday: "Вт", .wednesday: "Ср", .thursday: "Чт", .friday: "Пт", .saturday: "Сб", .sunday: "Вс"]
+            config?.subtitle = selectedSchedule.compactMap { shortNames[$0] }.joined(separator: ", ")
+        }
+        scheduleButton.configuration = config
+    }
+
+    // Жест для скрытия клавиатуры при нажатии на свободное место
     private func setupHideKeyboardGesture() {
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(hideKeyboard))
         tapGesture.cancelsTouchesInView = false
@@ -291,26 +386,35 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         present(navController, animated: true)
     }
 
+    @objc private func didTapScheduleButton() {
+        // передаём уже выбранные дни и подписываемся на возврат результата
+        let scheduleVC = ScheduleViewController(selectedDays: selectedSchedule)
+        scheduleVC.onScheduleSelected = { [weak self] days in
+            self?.selectedSchedule = days
+        }
+        let navController = UINavigationController(rootViewController: scheduleVC)
+        navController.modalPresentationStyle = .pageSheet
+        present(navController, animated: true)
+    }
+
     @objc private func didTapCancelButton() {
-        // закрываем все модальные окна сразу
-        view.window?.rootViewController?.dismiss(animated: true)
+        view.window?.rootViewController?.dismiss(animated: true) // закрываем оба модальных окна
     }
 
     @objc private func didTapCreateButton() {
-        // создаём нерегулярное событие и передаём через делегат
         guard let name = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
         guard let selectedEmoji, let selectedColor, let selectedCategoryTitle else { return }
 
-        let newEvent = Tracker(
+        let newTracker = Tracker(
             id: UUID(),
             name: name,
             color: selectedColor,
             emoji: selectedEmoji,
-            schedule: []
+            schedule: selectedSchedule
         )
 
-        delegate?.didCreateTracker(newEvent, categoryTitle: selectedCategoryTitle)
-        view.window?.rootViewController?.dismiss(animated: true)
+        delegate?.didCreateTracker(newTracker, categoryTitle: selectedCategoryTitle) // передаём трекер через делегат
+        view.window?.rootViewController?.dismiss(animated: true) // закрываем оба модальных окна
     }
     
     private func updateCategoryButtonTitle() {
@@ -323,14 +427,14 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
 
 // MARK: - UITextFieldDelegate
 
-extension CreateEventViewController: UITextFieldDelegate {
-    // Скрывает клавиатуру при нажатии на кнопку Done
+extension CreateTrackerViewController: UITextFieldDelegate {
+    // Закрытие клавиатуры по кнопке Done
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         textField.resignFirstResponder()
         return true
     }
 
-    // Ограничивает ввод названия максимум 38 символами
+    // Ограничение длины вводимого названия до 38 символов
     func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
         let currentText = textField.text ?? ""
         guard let stringRange = Range(range, in: currentText) else { return false }

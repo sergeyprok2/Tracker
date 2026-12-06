@@ -7,9 +7,11 @@
 import UIKit
 
 final class OnboardingViewController: UIPageViewController {
-    
+
+    // MARK: - Properties
+
     lazy var pages: [UIViewController] = {
-        
+
         let blue = OnboardingBlueViewController()
         blue.onFinishTapped = { [weak self] in
             self?.switchToTabBarController()
@@ -22,7 +24,7 @@ final class OnboardingViewController: UIPageViewController {
 
         return [blue, red]
     }()
-    
+
     lazy var pageControl: UIPageControl = {
         let pageControl = UIPageControl()
         pageControl.numberOfPages = pages.count
@@ -34,25 +36,37 @@ final class OnboardingViewController: UIPageViewController {
         pageControl.translatesAutoresizingMaskIntoConstraints = false
         return pageControl
     }()
-    
+
+    // MARK: - Initialization
+
     override init(transitionStyle style: UIPageViewController.TransitionStyle, navigationOrientation: UIPageViewController.NavigationOrientation, options: [UIPageViewController.OptionsKey : Any]? = nil) {
         super.init(transitionStyle: .scroll, navigationOrientation: .horizontal, options: nil)
     }
-    
+
     required init?(coder: NSCoder) {
         return nil
     }
-    
+
+    // MARK: - Lifecycle
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        
+
+        setupPaging()
+        setupPageControl()
+    }
+
+    // MARK: - Setup
+
+    private func setupPaging() {
         dataSource = self
         delegate = self
-        
-        if let first = pages.first {
-            setViewControllers([first], direction: .forward, animated: true, completion: nil)
-        }
-        
+
+        guard let firstPage = pages.first else { return }
+        setViewControllers([firstPage], direction: .forward, animated: true)
+    }
+
+    private func setupPageControl() {
         view.addSubview(pageControl)
 
         NSLayoutConstraint.activate([
@@ -60,7 +74,9 @@ final class OnboardingViewController: UIPageViewController {
             pageControl.centerXAnchor.constraint(equalTo: view.centerXAnchor)
         ])
     }
-    
+
+    // MARK: - Navigation
+
     private func switchToTabBarController() {
         UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
         guard let window = UIApplication.shared.connectedScenes
@@ -76,8 +92,10 @@ final class OnboardingViewController: UIPageViewController {
     }
 }
 
+// MARK: - UIPageViewControllerDataSource
+
 extension OnboardingViewController: UIPageViewControllerDataSource {
-    
+
     func pageViewController(_ pageViewController: UIPageViewController, viewControllerBefore viewController: UIViewController) -> UIViewController? {
         guard let viewControllerIndex = pages.firstIndex(of: viewController) else {
             return nil
@@ -107,10 +125,11 @@ extension OnboardingViewController: UIPageViewControllerDataSource {
     }
 }
 
-extension OnboardingViewController: UIPageViewControllerDelegate {
-    
-    func pageViewController(_ pageViewController: UIPageViewController, didFinishAnimating finished: Bool, previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
+// MARK: - UIPageViewControllerDelegate
 
+extension OnboardingViewController: UIPageViewControllerDelegate {
+
+    func pageViewController(_ pageViewController: UIPageViewController, didFinishAnimating finished: Bool, previousViewControllers: [UIViewController], transitionCompleted: Bool) {
         if let currentViewController = pageViewController.viewControllers?.first,
            let currentIndex = pages.firstIndex(of: currentViewController) {
             pageControl.currentPage = currentIndex
