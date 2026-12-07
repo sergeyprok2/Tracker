@@ -39,7 +39,7 @@ final class TrackerCell: UICollectionViewCell {
     // Название трекера внутри цветной карточки
     private lazy var textCard: UILabel = {
         let label = UILabel()
-        label.textColor = UIColor(named: "White [day]")
+        label.textColor = .whiteDay
         label.font = UIFont.systemFont(ofSize: 12, weight: .medium)
         label.numberOfLines = 2
         label.translatesAutoresizingMaskIntoConstraints = false

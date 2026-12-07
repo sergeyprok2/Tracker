@@ -83,7 +83,7 @@ final class ColorCollectionView: UIView {
 extension ColorCollectionView: UICollectionViewDataSource {
     // 2. Количество элементов в секции:
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return colorList.count
+        colorList.count
     }
 
     // 3. Создание ячейки:
