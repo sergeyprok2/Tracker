@@ -85,7 +85,8 @@ final class CreateTrackerTypeViewController: UIViewController {
     // Настройка программных ограничений
     private func setupConstraints() {
         NSLayoutConstraint.activate([
-            eventsButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -247),
+            eventsButton.centerYAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerYAnchor),
+//            eventsButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -247),
             eventsButton.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
             eventsButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
             eventsButton.heightAnchor.constraint(equalToConstant: 60),
