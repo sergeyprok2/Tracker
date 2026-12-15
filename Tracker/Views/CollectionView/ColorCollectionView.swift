@@ -42,6 +42,9 @@ final class ColorCollectionView: UIView {
 
     // Геометрические параметры сетки: 6 ячеек в ряд
     private let params = GeometricParams(cellCount: 6, leftInset: 18, rightInset: 19, cellSpacing: 5)
+    
+    // Конвертер цвета в HEX-строку для сравнения с сохранённым цветом
+    private let uiColorMarshalling = UIColorMarshalling()
 
     // MARK: - UI Components
 
@@ -58,7 +61,7 @@ final class ColorCollectionView: UIView {
         collectionView.register(TrackerCategoryHeader.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: TrackerCategoryHeader.identifier)
         return collectionView
     }()
-
+    
     // MARK: - Initialization
 
     override init(frame: CGRect) {
@@ -75,6 +78,16 @@ final class ColorCollectionView: UIView {
     // Обязательный инициализатор для работы со сторибордами (требует компилятор)
     required init?(coder: NSCoder) {
         nil
+    }
+    
+    // MARK: - Public Methods
+    
+    /// Программно выделяет ячейку с переданным цветом в коллекции
+    func selectColor(_ color: UIColor) {
+        let targetHex = uiColorMarshalling.hexString(from: color) // переводим переданное значение в строку для сравнения
+        guard let index = colorList.firstIndex(where: { uiColorMarshalling.hexString(from: $0) == targetHex }) else { return } // ищем индекс первого элемента с таким же ключом
+        let indexPath = IndexPath(item: index, section: 0) // формируем адрес ячейки в нулевой секции
+        collection.selectItem(at: indexPath, animated: false, scrollPosition: []) // программно выделяем ячейку
     }
 }
 

@@ -57,6 +57,15 @@ final class EmojiCollectionView: UIView {
     required init?(coder: NSCoder) {
         nil
     }
+    
+    // MARK: - Public Methods
+    
+    /// Программно выделяет ячейку с переданным эмодзи в коллекции
+    func selectEmoji(_ emoji: String) {
+        guard let index = emojiList.firstIndex(of: emoji) else { return } // ищем индекс элемента в массиве; если не найден — выходим
+        let indexPath = IndexPath(item: index, section: 0) // формируем адрес ячейки в нулевой секции
+        collection.selectItem(at: indexPath, animated: false, scrollPosition: []) // программно выделяем ячейку без анимации и прокрутки
+    }
 }
 
 // MARK: - UICollectionViewDataSource

@@ -5,6 +5,7 @@
 
 import UIKit
 import CoreData
+import AppMetricaCore
 
 /// Главный класс приложения: отвечает за старт программы, регистрацию трансформера и настройку базы данных Core Data
 @main
@@ -29,6 +30,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     // Вызывается при запуске приложения: регистрируем трансформер для массива дней недели
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        
+        // Initializing the AppMetrica SDK.
+        let configuration = AppMetricaConfiguration(apiKey: "fdfa84ff-ff0d-4dd6-81fe-18008c72ce95")
+        AppMetrica.activate(with: configuration!)
+        
         DaysValueTransformer.register()
         return true
     }

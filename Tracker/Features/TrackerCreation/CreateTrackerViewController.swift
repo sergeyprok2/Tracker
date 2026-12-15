@@ -13,6 +13,20 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
     weak var delegate: TrackerCreationDelegate?
 
     // MARK: - Private Properties
+    
+    // id редактируемого трекера
+    // Редактируемый трекер (nil, если создаётся новая привычка)
+    private let editingTracker: Tracker?
+
+    // Исходная категория редактируемого трекера (nil при создании нового)
+    private let editingCategoryTitle: String?
+
+    // Количество выполненных дней для отображения в режиме редактирования
+    private let completedDays: Int?
+
+    // true, если экран открыт для редактирования существующей привычки, false — если для создания новой
+    private var isEditingMode: Bool { editingTracker != nil }
+
 
     // название выбранной категории
     private var selectedCategoryTitle: String? = nil {
@@ -233,6 +247,36 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
         colorView.translatesAutoresizingMaskIntoConstraints = false
         return colorView
     }()
+    
+    // Надпись с количеством выполненных дней (показывается только при редактировании привычки)
+    private lazy var daysCounterLabel: UILabel = {
+        let label = UILabel() // создаём текстовую метку
+        label.font = .systemFont(ofSize: 32, weight: .bold) // крупный жирный шрифт, как на макете
+        label.textColor = .blackDay // чёрный цвет текста, как на макете
+        label.textAlignment = .center // выравнивание текста по центру
+        label.isHidden = true // по умолчанию скрыта: при создании новой привычки её не видно
+        label.translatesAutoresizingMaskIntoConstraints = false // включаем Auto Layout вместо автоматической маски
+        return label
+    }()
+
+    
+    // MARK: - Initialization
+
+    /// Инициализатор экрана: без параметров открывает создание, с параметрами — редактирование привычки
+    init(editingTracker: Tracker? = nil, categoryTitle: String? = nil, completedDays: Int? = nil) {
+        self.editingTracker = editingTracker
+        self.editingCategoryTitle = categoryTitle
+        self.completedDays = completedDays
+        
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    // Обязательный инициализатор при добавлении своего init (сториборды не используются)
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    
 
     // MARK: - Lifecycle
 
@@ -241,10 +285,21 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
         view.backgroundColor = .white
 
         title = "Новая привычка"
+        
+        if isEditingMode { // если экран открыт для редактирования существующей привычки
+            title = "Редактирование привычки" // заменяем заголовок экрана
+            createButton.setTitle("Сохранить", for: .normal) // заменяем текст нижней кнопки
+        }
+
         navigationController?.navigationBar.prefersLargeTitles = false
 
         setupSubviews()
         setupConstraints()
+        
+        if let tracker = editingTracker { // проверяем: если трекер для редактирования передан (не nil) — распаковываем его в локальную константу tracker
+            populateFields(for: tracker) // заполняем поля экрана данными этого трекера
+        }
+        
         setupHideKeyboardGesture() // скрытие клавиатуры по тапу на экран
     }
 
@@ -261,6 +316,25 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
     }
 
     // MARK: - Private Methods
+    
+    /// Заполняет поля экрана существующими данными редактируемого трекера
+    private func populateFields(for tracker: Tracker) {
+        textField.text = tracker.name
+        selectedCategoryTitle = editingCategoryTitle
+        selectedSchedule = tracker.schedule
+        selectedEmoji = tracker.emoji
+        selectedColor = tracker.color
+        
+        emojiCollectionView.selectEmoji(tracker.emoji)
+        colorCollectionView.selectColor(tracker.color)
+        
+        if let completedDays { // распаковываем опциональное число дней; если nil — выходим из условия
+            daysCounterLabel.text = TrackerDaysFormatter.text(for: completedDays) // собираем текст вида «5 дней» используя форматировщик
+            daysCounterLabel.isHidden = false // показываем счётчик на экране
+        }
+
+    }
+
 
     // Добавление подпредставлений
     private func setupSubviews() {
@@ -268,7 +342,7 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
         scrollView.addSubview(contentView)
 
         contentView.addSubview(textField)
-
+        contentView.addSubview(daysCounterLabel)
         contentView.addSubview(optionsContainerView)
         optionsContainerView.addSubview(categoryButton)
         optionsContainerView.addSubview(separatorView)
@@ -296,10 +370,16 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
             contentView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
             contentView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
 
-            textField.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 24),
+            textField.topAnchor.constraint(equalTo: contentView.topAnchor, constant: isEditingMode ? 116 : 24),
             textField.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
             textField.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
             textField.heightAnchor.constraint(equalToConstant: 75),
+            
+            daysCounterLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 20),
+            daysCounterLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            daysCounterLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            daysCounterLabel.heightAnchor.constraint(equalToConstant: 41), // Добавлено: высота счётчика
+
 
             optionsContainerView.topAnchor.constraint(equalTo: textField.bottomAnchor, constant: 24),
             optionsContainerView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
@@ -338,6 +418,21 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
             buttonsStackView.heightAnchor.constraint(equalToConstant: 60)
         ])
     }
+    
+    /// Склоняет слово «день» в зависимости от числа (1 день, 2 дня, 5 дней)
+    private func formatDaysText(_ count: Int) -> String {
+        let remainder100 = count % 100 // остаток от деления на 100 — нужен для чисел 11–14
+        let remainder10 = count % 10 // остаток от деления на 10 — последняя цифра числа
+        if remainder100 >= 11 && remainder100 <= 14 { // для 11–14 всегда «дней» (11 дней, 14 дней)
+            return "\(count) дней"
+        }
+        switch remainder10 { // смотрим на последнюю цифру
+        case 1: return "\(count) день" // 1, 21, 31 день
+        case 2, 3, 4: return "\(count) дня" // 2, 3, 4, 22 дня
+        default: return "\(count) дней" // всё остальное: 5, 10, 20 дней
+        }
+    }
+
 
     // Проверяем, введено ли название и выбраны ли расписание, эмодзи и цвет
     private func updateCreateButtonState() {
@@ -404,6 +499,14 @@ final class CreateTrackerViewController: UIViewController, EmojiCollectionViewDe
     @objc private func didTapCreateButton() {
         guard let name = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
         guard let selectedEmoji, let selectedColor, let selectedCategoryTitle else { return }
+        
+        if isEditingMode, let editingTracker { // если экран открыт для редактирования и трекер доступен
+            let updatedTracker = Tracker(id: editingTracker.id, name: name, color: selectedColor, emoji: selectedEmoji, schedule: selectedSchedule) // создаём трекер с прежним id
+            delegate?.didUpdateTracker(updatedTracker, categoryTitle: selectedCategoryTitle) // передаём изменённый трекер делегату
+            view.window?.rootViewController?.dismiss(animated: true) // закрываем экран
+            return // выходим, чтобы не создался новый трекер
+        }
+
 
         let newTracker = Tracker(
             id: UUID(),

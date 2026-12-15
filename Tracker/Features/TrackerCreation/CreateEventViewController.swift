@@ -35,6 +35,16 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
             updateCreateButtonState()
         }
     }
+    
+    // Редактируемый трекер (nil, если создаётся новое событие)
+    private let editingTracker: Tracker?
+
+    // Исходная категория редактируемого трекера (nil при создании нового)
+    private let editingCategoryTitle: String?
+
+    // true, если экран открыт для редактирования существующего события, false — если для создания нового
+    private var isEditingMode: Bool { editingTracker != nil }
+
 
     // MARK: - UI Components
 
@@ -176,6 +186,21 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         colorView.translatesAutoresizingMaskIntoConstraints = false
         return colorView
     }()
+    
+    // MARK: - Initialization
+
+    /// Инициализатор экрана: без параметров открывает создание, с параметрами — редактирование события
+    init(editingTracker: Tracker? = nil, categoryTitle: String? = nil) {
+        self.editingTracker = editingTracker
+        self.editingCategoryTitle = categoryTitle
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    // Обязательный инициализатор при добавлении своего init (сториборды не используются)
+    required init?(coder: NSCoder) {
+        nil
+    }
+
 
     // MARK: - Lifecycle
 
@@ -189,6 +214,16 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         setupSubviews()
         setupConstraints()
         setupHideKeyboardGesture() // скрытие клавиатуры по тапу на экран
+        
+        if isEditingMode { // если экран открыт для редактирования существующего события
+            title = "Редактирование события" // заменяем заголовок экрана
+            createButton.setTitle("Сохранить", for: .normal) // заменяем текст нижней кнопки
+        }
+
+        if let tracker = editingTracker { // если трекер для редактирования передан (не nil)
+            populateFields(for: tracker) // заполняем поля экрана данными этого трекера
+        }
+
     }
 
     // MARK: - Public Methods
@@ -269,6 +304,17 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
             buttonsStackView.heightAnchor.constraint(equalToConstant: 60)
         ])
     }
+    
+    /// Заполняет поля экрана существующими данными редактируемого события
+    private func populateFields(for tracker: Tracker) {
+        textField.text = tracker.name // подставляем название
+        selectedCategoryTitle = editingCategoryTitle // подставляем категорию (она обновит подзаголовок кнопки «Категория»)
+        selectedEmoji = tracker.emoji // запоминаем выбранный эмодзи
+        selectedColor = tracker.color // запоминаем выбранный цвет
+        emojiCollectionView.selectEmoji(tracker.emoji) // подсвечиваем ячейку с эмодзи
+        colorCollectionView.selectColor(tracker.color) // подсвечиваем ячейку с цветом
+    }
+
 
     // Проверяет, заполнены ли имя, эмодзи и цвет, и включает/выключает кнопку «Создать»
     private func updateCreateButtonState() {
@@ -312,6 +358,14 @@ final class CreateEventViewController: UIViewController, EmojiCollectionViewDele
         // создаём нерегулярное событие и передаём через делегат
         guard let name = textField.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
         guard let selectedEmoji, let selectedColor, let selectedCategoryTitle else { return }
+        
+        if isEditingMode, let editingTracker { // если экран открыт для редактирования и трекер доступен
+            let updatedTracker = Tracker(id: editingTracker.id, name: name, color: selectedColor, emoji: selectedEmoji, schedule: []) // создаём трекер с прежним id (у события расписания нет)
+            delegate?.didUpdateTracker(updatedTracker, categoryTitle: selectedCategoryTitle) // передаём изменённый трекер делегату
+            view.window?.rootViewController?.dismiss(animated: true) // закрываем экран
+            return // выходим, чтобы не создался новый трекер
+        }
+
 
         let newEvent = Tracker(
             id: UUID(),

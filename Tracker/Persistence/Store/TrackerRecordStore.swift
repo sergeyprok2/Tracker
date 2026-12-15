@@ -64,4 +64,16 @@ final class TrackerRecordStore: NSObject {
             return TrackerRecord(trackerId: trackerId, date: date)
         }
     }
+    
+    // удаляет все отметки о выполнении для конкретного трекера (за все даты сразу)
+    func deleteRecords(for trackerId: UUID) throws {
+        let request = TrackerRecordCoreData.fetchRequest()
+        request.predicate = NSPredicate(format: "trackerId == %@", trackerId as CVarArg)
+        let records = try context.fetch(request)
+        if records.isEmpty { return }
+        for record in records {
+            context.delete(record)
+        }
+        try context.save()
+    }
 }

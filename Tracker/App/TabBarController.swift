@@ -22,8 +22,12 @@ final class TabBarController: UITabBarController {
     private func setupAppearance() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .white
-
+        appearance.backgroundColor = UIColor { traits in // Фон панели теперь зависит от темы.
+            if traits.userInterfaceStyle == .dark {
+                return .whiteNight // Берём тот же цвет, что и для фона экрана «Трекеры».
+            }
+            return .white // Сохраняем исходный фон панели в светлой теме.
+        }
         // Серый цвет для неактивной вкладки и синий для активной
         let normalColor = UIColor(named: "Gray [day]") ?? UIColor(named: "Gray1") ?? .systemGray
         let selectedColor = UIColor(named: "Blue [day]") ?? UIColor(named: "Blue1") ?? .systemBlue
@@ -56,7 +60,7 @@ final class TabBarController: UITabBarController {
         let trackersViewController = TrackersViewController()
         let trackersNavigationController = UINavigationController(rootViewController: trackersViewController)
         trackersNavigationController.tabBarItem = UITabBarItem(
-            title: "Трекеры",
+            title: NSLocalizedString("trackers.title", comment: ""), // название вкладки «Трекеры»
             image: UIImage(named: "trackers")?.withTintColor(normalColor, renderingMode: .alwaysOriginal),
             selectedImage: UIImage(named: "trackers")?.withTintColor(selectedColor, renderingMode: .alwaysOriginal)
         )
@@ -67,7 +71,7 @@ final class TabBarController: UITabBarController {
         let statisticsViewController = StatisticsViewController()
         let statisticsNavigationController = UINavigationController(rootViewController: statisticsViewController)
         statisticsNavigationController.tabBarItem = UITabBarItem(
-            title: "Статистика",
+            title: NSLocalizedString("statistics.title", comment: ""), // название вкладки «Статистика»
             image: UIImage(named: "statistics")?.withTintColor(normalColor, renderingMode: .alwaysOriginal),
             selectedImage: UIImage(named: "statistics")?.withTintColor(selectedColor, renderingMode: .alwaysOriginal)
         )
