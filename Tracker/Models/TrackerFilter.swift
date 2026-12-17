@@ -1,27 +1,33 @@
-//
-//  TrackerFilter.swift
-//  Tracker
-//
-
 import Foundation
 
-/// Варианты фильтрации трекеров на главном экране
+/// Определяет доступные варианты фильтрации трекеров.
 enum TrackerFilter: CaseIterable {
-    case all // все трекеры
-    case today // трекеры на сегодня
-    case completed // завершённые
-    case uncompleted // незавершённые
+
+    /// Все доступные трекеры.
+    case all
+
+    /// Трекеры, запланированные на сегодня.
+    case today
+
+    /// Завершённые трекеры.
+    case completed
+
+    /// Незавершённые трекеры.
+    case uncompleted
 
     // MARK: - Properties
 
-    // Возвращает название пункта на выбранном языке приложения.
+    /// Локализованное название фильтра.
     var title: String {
         switch self {
-        case .all: return NSLocalizedString("filters.all", comment: "") // «Все трекеры».
-        case .today: return NSLocalizedString("filters.today", comment: "") // «Трекеры на сегодня».
-        case .completed: return NSLocalizedString("filters.completed", comment: "") // «Завершённые».
-        case .uncompleted: return NSLocalizedString("filters.uncompleted", comment: "") // «Незавершённые».
+        case .all:
+            return NSLocalizedString("filters.all", comment: "")
+        case .today:
+            return NSLocalizedString("filters.today", comment: "")
+        case .completed:
+            return NSLocalizedString("filters.completed", comment: "")
+        case .uncompleted:
+            return NSLocalizedString("filters.uncompleted", comment: "")
         }
     }
-
 }

@@ -17,8 +17,6 @@ final class StatisticsViewController: UIViewController {
     // общий контейнер, чтобы показывать и скрывать всю заглушку.
     private let emptyStateView = UIStackView()
 
-
-    
     // Настраивает экран при первой загрузке.
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -44,8 +42,6 @@ final class StatisticsViewController: UIViewController {
             print("Ошибка загрузки статистики: \(error)")
         }
     }
-
-
 
     // Размещает картинку и подпись пустой статистики.
     private func setupEmptyState() {
@@ -87,7 +83,4 @@ final class StatisticsViewController: UIViewController {
             cardView.heightAnchor.constraint(equalToConstant: 90)
         ])
     }
-
-
-
 }
