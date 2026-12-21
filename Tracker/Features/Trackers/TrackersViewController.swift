@@ -34,6 +34,7 @@ final class TrackersViewController: UIViewController {
 
     // Контроллер поисковой строки.
     private let searchController = UISearchController(searchResultsController: nil)
+    private let analyticsService: AnalyticsServiceProtocol = AnalyticsService() // Контроллер обращается к сервису через протокол.
     private let trackerStore = TrackerStore()
     private let trackerRecordStore = TrackerRecordStore()
 
@@ -155,12 +156,12 @@ final class TrackersViewController: UIViewController {
     
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        reportMainEvent("open") // экран «Трекеры» появился.
+        analyticsService.report(event: .open, screen: .main, item: nil) // экран «Трекеры» появился.
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        reportMainEvent("close") // экран «Трекеры» исчез.
+        analyticsService.report(event: .close, screen: .main, item: nil) // экран «Трекеры» исчез.
     }
 
 
@@ -223,7 +224,7 @@ final class TrackersViewController: UIViewController {
 
     /// Обрабатывает нажатие на кнопку добавления нового трекера.
     @objc private func didTappedAddButton() {
-        reportMainEvent("click", item: "add_track") // нажали «+» для создания трекера.
+        analyticsService.report(event: .click, screen: .main, item: .addTracker) // нажали «+» для создания трекера.
         let createTrackerTypeVC = CreateTrackerTypeViewController() // открываем выбор типа трекера
         createTrackerTypeVC.delegate = self // назначаем себя делегатом
         let navController = UINavigationController(rootViewController: createTrackerTypeVC)
@@ -232,7 +233,7 @@ final class TrackersViewController: UIViewController {
     }
 
     @objc private func didTapFiltersButton() {
-        reportMainEvent("click", item: "filter") // нажали кнопку «Фильтры».
+        analyticsService.report(event: .click, screen: .main, item: .filter) // нажали кнопку «Фильтры».
         let filtersVC = FiltersViewController(currentFilter: currentFilter) // передаём текущий фильтр, чтобы отметить его галочкой
         filtersVC.delegate = self // назначаем главный экран получателем выбора
         let navController = UINavigationController(rootViewController: filtersVC) // помещаем список в навигацию, чтобы появился заголовок «Фильтры»
@@ -385,12 +386,12 @@ final class TrackersViewController: UIViewController {
     private func makeContextMenu(for tracker: Tracker) -> UIContextMenuConfiguration {
         return UIContextMenuConfiguration(actionProvider: { [weak self] _ in // слабое захватывание контроллера для всего меню
             let editAction = UIAction(title: "Редактировать") { [weak self] _ in
-                self?.reportMainEvent("click", item: "edit") // выбрали «Редактировать»
+                self?.analyticsService.report(event: .click, screen: .main, item: .edit) // Нажали «Редактировать» на главном экране.
                 self?.showEditScreen(for: tracker) // открываем экран редактирования для этого трекера
             }
 
             let deleteAction = UIAction(title: "Удалить", attributes: .destructive) { [weak self] _ in
-                self?.reportMainEvent("click", item: "delete") // выбрали «Удалить» в меню
+                self?.analyticsService.report(event: .click, screen: .main, item: .delete) // выбрали «Удалить» в меню
                 self?.showDeleteConfirmation(for: tracker) // открываем шторку подтверждения именно для этого трекера
             }
             return UIMenu(children: [editAction, deleteAction])
@@ -527,7 +528,7 @@ extension TrackersViewController: TrackerCellDelegate {
     // Обработка нажатия на круглую кнопку выполнения трекера в ячейке
     func completedTracker(cell: TrackerCell) {
         guard let indexPath = collectionView.indexPath(for: cell) else { return }
-        reportMainEvent("click", item: "track") // нажали кнопку отметки на карточке.
+        analyticsService.report(event: .click, screen: .main, item: .track) // нажали кнопку отметки на карточке.
 
         // Защита от будущих дат (сравниваем только дни, без учета часов и минут)
         let calendar = Calendar.current
