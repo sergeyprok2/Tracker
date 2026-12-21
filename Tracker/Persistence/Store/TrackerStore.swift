@@ -77,6 +77,32 @@ final class TrackerStore: NSObject {
 
         try context.save()
     }
+    
+    // удаление трекера
+    func deleteTracker(with id: UUID) throws {
+        let request = TrackerCoreData.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", id as CVarArg)
+        guard let trackerToDelete = try context.fetch(request).first else {return}
+        context.delete(trackerToDelete)
+        try context.save()
+    }
+    
+    /// Находит существующий трекер в базе по id и обновляет его данные
+    func updateTracker(_ tracker: Tracker, categoryTitle: String) throws {
+        let request = TrackerCoreData.fetchRequest()
+        request.predicate = NSPredicate(format: "id == %@", tracker.id as CVarArg)
+        guard let trackerToUpdate = try context.fetch(request).first else {return} // нашли существующий объект в базе
+        let categoryCoreData = try categoryStore.fetchOrCreateCategory(title: categoryTitle) // получили категорию
+        
+        trackerToUpdate.id = tracker.id
+        trackerToUpdate.name = tracker.name
+        trackerToUpdate.emoji = tracker.emoji
+        trackerToUpdate.color = uiColorMarshalling.hexString(from: tracker.color)
+        trackerToUpdate.schedule = tracker.schedule as NSObject
+        trackerToUpdate.category = categoryCoreData
+        
+        try context.save()
+    }
 
     // MARK: - Private Methods
 

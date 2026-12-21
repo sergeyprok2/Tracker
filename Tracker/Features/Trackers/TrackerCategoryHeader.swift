@@ -17,7 +17,12 @@ final class TrackerCategoryHeader: UICollectionReusableView {
     private let titleLabel: UILabel = {
         let label = UILabel()
         label.font = .systemFont(ofSize: 19, weight: .bold)
-        label.textColor = UIColor(named: "Black [day]") ?? .label
+        label.textColor = UIColor { traits in
+            if traits.userInterfaceStyle == .dark {
+                return .label // Системный цвет основного текста: в тёмной теме он светлый.
+            }
+            return UIColor(named: "Black [day]") ?? .label // В светлой теме оставляем прежний цвет.
+        }
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()

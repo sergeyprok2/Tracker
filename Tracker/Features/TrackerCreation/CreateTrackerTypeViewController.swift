@@ -8,6 +8,10 @@ import UIKit
 /// Протокол делегата для передачи созданного трекера (привычки или события) на главный экран
 protocol TrackerCreationDelegate: AnyObject {
     func didCreateTracker(_ tracker: Tracker, categoryTitle: String)
+    
+    /// Передаёт изменённый трекер для обновления существующего
+    func didUpdateTracker(_ tracker: Tracker, categoryTitle: String)
+
 }
 
 /// Промежуточный экран выбора типа создаваемого трекера: две кнопки — «Привычка» и «Нерегулярное событие»

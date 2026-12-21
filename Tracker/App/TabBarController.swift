@@ -22,8 +22,12 @@ final class TabBarController: UITabBarController {
     private func setupAppearance() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .white
-
+        appearance.backgroundColor = UIColor { traits in // Фон панели теперь зависит от темы.
+            if traits.userInterfaceStyle == .dark {
+                return .whiteNight // Берём тот же цвет, что и для фона экрана «Трекеры».
+            }
+            return .white // Сохраняем исходный фон панели в светлой теме.
+        }
         // Серый цвет для неактивной вкладки и синий для активной
         let normalColor = UIColor(named: "Gray [day]") ?? UIColor(named: "Gray1") ?? .systemGray
         let selectedColor = UIColor(named: "Blue [day]") ?? UIColor(named: "Blue1") ?? .systemBlue
@@ -47,34 +51,33 @@ final class TabBarController: UITabBarController {
         tabBar.tintColor = selectedColor
         tabBar.unselectedItemTintColor = normalColor
     }
-
-    /// Инициализация, сборка MVP-связей и назначение дочерних контроллеров
-    private func setupViewControllers() {
+    
+    private func makeNavigationController(rootViewController: UIViewController, title: String, image: UIImage?) -> UINavigationController {
+        
         let normalColor = UIColor(named: "Gray1") ?? .systemGray
         let selectedColor = UIColor(named: "Blue1") ?? .systemBlue
+        
+        let navigationController = UINavigationController(rootViewController: rootViewController)
 
-        let trackersViewController = TrackersViewController()
-        let trackersNavigationController = UINavigationController(rootViewController: trackersViewController)
-        trackersNavigationController.tabBarItem = UITabBarItem(
-            title: "Трекеры",
-            image: UIImage(named: "trackers")?.withTintColor(normalColor, renderingMode: .alwaysOriginal),
-            selectedImage: UIImage(named: "trackers")?.withTintColor(selectedColor, renderingMode: .alwaysOriginal)
-        )
+        navigationController.tabBarItem = UITabBarItem(title: title, image: image?.withTintColor(normalColor, renderingMode: .alwaysOriginal), selectedImage: image?.withTintColor(selectedColor, renderingMode: .alwaysOriginal))
+
         // явно задаём серый цвет текста для неактивного состояния и синий для выбранного
-        trackersNavigationController.tabBarItem.setTitleTextAttributes([.foregroundColor: normalColor], for: .normal)
-        trackersNavigationController.tabBarItem.setTitleTextAttributes([.foregroundColor: selectedColor], for: .selected)
-
-        let statisticsViewController = StatisticsViewController()
-        let statisticsNavigationController = UINavigationController(rootViewController: statisticsViewController)
-        statisticsNavigationController.tabBarItem = UITabBarItem(
-            title: "Статистика",
-            image: UIImage(named: "statistics")?.withTintColor(normalColor, renderingMode: .alwaysOriginal),
-            selectedImage: UIImage(named: "statistics")?.withTintColor(selectedColor, renderingMode: .alwaysOriginal)
-        )
-        // явно задаём серый цвет текста для слова «Статистика»
-        statisticsNavigationController.tabBarItem.setTitleTextAttributes([.foregroundColor: normalColor], for: .normal)
-        statisticsNavigationController.tabBarItem.setTitleTextAttributes([.foregroundColor: selectedColor], for: .selected)
-
-        self.viewControllers = [trackersNavigationController, statisticsNavigationController]
+        navigationController.tabBarItem.setTitleTextAttributes([.foregroundColor: normalColor], for: .normal)
+        navigationController.tabBarItem.setTitleTextAttributes([.foregroundColor: selectedColor], for: .selected)
+        return navigationController
+    }
+    
+    private func setupViewControllers() {viewControllers = [
+            makeNavigationController(
+                rootViewController: TrackersViewController(),
+                title: NSLocalizedString("trackers.title", comment: ""),
+                image: UIImage(named: "trackers")
+            ),
+            makeNavigationController(
+                rootViewController: StatisticsViewController(),
+                title: NSLocalizedString("statistics.title", comment: ""),
+                image: UIImage(named: "statistics")
+            )
+        ]
     }
 }

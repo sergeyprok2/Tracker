@@ -16,6 +16,9 @@ final class TrackerCell: UICollectionViewCell {
 
     // Ссылка на делегат (обязательно weak, чтобы не было утечки памяти)
     weak var delegate: TrackerCellDelegate?
+    
+    // вью для предпросмотра
+    var previewView: UIView { cardView }
 
     // MARK: - UI Components
 
@@ -62,7 +65,13 @@ final class TrackerCell: UICollectionViewCell {
     private lazy var textDay: UILabel = {
         let label = UILabel()
         label.font = UIFont.systemFont(ofSize: 12, weight: .medium)
-        label.textColor = UIColor(named: "Black [day]")
+        label.textColor = UIColor { traits in
+            if traits.userInterfaceStyle == .dark {
+                return .label // Делаем счётчик дней читаемым на тёмном фоне.
+            }
+            return UIColor(named: "Black [day]") ?? .black // Используем прежний ассет для светлой темы.
+        }
+
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
@@ -102,7 +111,7 @@ final class TrackerCell: UICollectionViewCell {
         cardView.backgroundColor = tracker.color
 
         // правильное склонение слова «день / дня / дней» (1 день, 2 дня, 5 дней)
-        textDay.text = formatDaysText(completedDays)
+        textDay.text =  TrackerDaysFormatter.text(for: completedDays) // берём форму слова из переводов
 
         // ставим системный плюс или галочку и красим фон кнопки в цвет карточки
         let pointSize = UIImage.SymbolConfiguration(pointSize: 11, weight: .bold)
@@ -165,19 +174,5 @@ final class TrackerCell: UICollectionViewCell {
             textDay.heightAnchor.constraint(equalToConstant: 18),
             textDay.centerYAnchor.constraint(equalTo: actionButton.centerYAnchor)
         ])
-    }
-
-    // Функция для правильного склонения (0 дней, 1 день, 2 дня, 5 дней) — как на макете!
-    private func formatDaysText(_ count: Int) -> String {
-        let remainder100 = count % 100
-        let remainder10 = count % 10
-        if remainder100 >= 11 && remainder100 <= 14 {
-            return "\(count) дней"
-        }
-        switch remainder10 {
-        case 1: return "\(count) день"
-        case 2, 3, 4: return "\(count) дня"
-        default: return "\(count) дней"
-        }
     }
 }
